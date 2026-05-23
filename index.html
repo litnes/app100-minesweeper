@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マインスイーパー</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Courier New', Courier, monospace;
+  min-height: 100vh;
+  background-color: #3a6b18;
+  background-image:
+    radial-gradient(ellipse 80px 40px at 8% 15%,  #4e9030 0%, transparent 100%),
+    radial-gradient(ellipse 60px 30px at 25% 70%,  #2d5010 0%, transparent 100%),
+    radial-gradient(ellipse 90px 45px at 50% 40%,  #5aaa38 0%, transparent 100%),
+    radial-gradient(ellipse 55px 28px at 75% 20%,  #2d5010 0%, transparent 100%),
+    radial-gradient(ellipse 70px 35px at 88% 75%,  #4a8828 0%, transparent 100%),
+    radial-gradient(ellipse 45px 22px at 40% 85%,  #234512 0%, transparent 100%),
+    radial-gradient(ellipse 65px 32px at 15% 50%,  #5aaa38 0%, transparent 100%),
+    radial-gradient(ellipse 50px 25px at 62% 65%,  #2d5010 0%, transparent 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 20px;
+  overflow-x: hidden;
+}
+
+/* ===== Start Screen ===== */
+#start-screen {
+  background: linear-gradient(160deg, #1a1a2e 0%, #16213e 100%);
+  border: 3px solid #a07820;
+  border-radius: 16px;
+  padding: 40px 50px;
+  text-align: center;
+  color: #fff;
+  min-width: 380px;
+  max-width: 480px;
+  width: 90%;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,215,0,0.08);
+  margin-top: 10px;
+}
+
+.game-title {
+  font-size: 2.8em;
+  color: #FFD700;
+  text-shadow: 2px 2px 8px rgba(0,0,0,0.9), 0 0 24px rgba(255,215,0,0.25);
+  margin-bottom: 6px;
+  letter-spacing: 2px;
+}
+
+.game-subtitle {
+  color: #7a9a7a;
+  font-size: 0.82em;
+  margin-bottom: 28px;
+  letter-spacing: 1px;
+}
+
+/* Records */
+.records-title {
+  color: #c8a820;
+  font-size: 0.85em;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.records-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88em;
+  margin-bottom: 28px;
+}
+
+.records-table th {
+  color: #8899aa;
+  padding: 5px 8px;
+  border-bottom: 1px solid #2a3a4a;
+  text-align: left;
+  font-weight: normal;
+  letter-spacing: 1px;
+}
+
+.records-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #1e2e3e;
+}
+
+.records-table td:last-child {
+  text-align: right;
+  color: #FFD700;
+  font-weight: bold;
+}
+
+.records-table tr:hover td { background: rgba(255,255,255,0.03); }
+
+/* Level Buttons */
+.level-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.level-btn {
+  display: block;
+  width: 100%;
+  padding: 14px 18px;
+  font-family: inherit;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+  position: relative;
+}
+
+.level-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  filter: brightness(1.1);
+}
+
+.level-btn:active { transform: translateY(-1px); }
+
+.btn-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn-name { font-size: 1.05em; }
+.btn-info { font-size: 0.82em; opacity: 0.85; }
+
+.btn-easy   { background: linear-gradient(135deg, #1b5e20, #43a047); color: #e8f5e9; }
+.btn-normal { background: linear-gradient(135deg, #bf360c, #fb8c00); color: #fff3e0; }
+.btn-hard   { background: linear-gradient(135deg, #880e0e, #e53935); color: #ffebee; }
+
+/* ===== Game Screen ===== */
+#game-screen {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* HUD */
+#hud {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: rgba(0,0,0,0.78);
+  border: 2px solid #7a5a10;
+  border-radius: 8px;
+  padding: 8px 22px;
+  margin-bottom: 10px;
+  color: #ddd;
+}
+
+.hud-timer {
+  font-size: 1.55em;
+  font-weight: bold;
+  color: #FFD700;
+  min-width: 72px;
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+.hud-sep { color: #3a4a3a; }
+
+.hud-bombs {
+  font-size: 1.05em;
+  color: #ff7070;
+  min-width: 78px;
+}
+
+.hud-level { font-size: 0.82em; color: #8a9a8a; }
+
+#menu-btn {
+  background: rgba(255,255,255,0.08);
+  color: #ccc;
+  border: 1px solid #444;
+  padding: 5px 14px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.82em;
+  transition: background 0.12s;
+}
+#menu-btn:hover { background: rgba(255,255,255,0.18); }
+
+/* Grass border around grid */
+#grid-wrapper {
+  padding: 28px;
+  background-color: #3a6b18;
+  background-image:
+    radial-gradient(ellipse 50px 25px at 15% 20%, #4e9030 0%, transparent 100%),
+    radial-gradient(ellipse 40px 20px at 80% 80%, #2d5010 0%, transparent 100%),
+    radial-gradient(ellipse 60px 30px at 50% 50%, #3a6b18 0%, transparent 100%),
+    radial-gradient(ellipse 35px 18px at 85% 15%, #5aaa38 0%, transparent 100%),
+    radial-gradient(ellipse 45px 22px at 20% 75%, #234512 0%, transparent 100%);
+  border-radius: 6px;
+  box-shadow: 0 6px 30px rgba(0,0,0,0.55);
+}
+
+/* The Grid */
+#grid {
+  display: grid;
+  grid-template-columns: repeat(32, 20px);
+  grid-template-rows: repeat(32, 20px);
+  gap: 1px;
+  background-color: #1e0e00;
+  border: 2px solid #1e0e00;
+  border-radius: 2px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Cell — unrevealed (dirt) */
+.cell {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1;
+  position: relative;
+
+  background-color: #9B6E35;
+  box-shadow:
+    inset -2px -2px 0 rgba(0,0,0,0.45),
+    inset  2px  2px 0 rgba(255,255,255,0.18);
+  transition: filter 0.05s;
+}
+
+.cell:hover { filter: brightness(1.18); }
+
+/* Revealed cell */
+.cell.revealed {
+  background-color: #C8A878;
+  box-shadow: inset 1px 1px 3px rgba(0,0,0,0.35);
+  cursor: default;
+  filter: none !important;
+}
+
+/* Flagged (bomb marked) */
+.cell.flagged {
+  background-color: #7a5220;
+  box-shadow:
+    inset -2px -2px 0 rgba(0,0,0,0.45),
+    inset  2px  2px 0 rgba(255,255,255,0.1);
+}
+
+/* Exploded cell */
+.cell.exploded {
+  background-color: #cc2200 !important;
+  box-shadow: 0 0 8px #ff4400, inset 0 0 6px rgba(0,0,0,0.4) !important;
+  animation: kaboom 0.45s ease-out;
+}
+
+/* Other bombs revealed on game over */
+.cell.bomb-dead {
+  background-color: #6b1800;
+  box-shadow: inset 1px 1px 3px rgba(0,0,0,0.6);
+  cursor: default;
+  filter: none !important;
+}
+
+/* Auto-flagged on win */
+.cell.auto-flag {
+  background-color: #2a5a1a;
+  box-shadow: inset 1px 1px 3px rgba(0,0,0,0.4);
+}
+
+@keyframes kaboom {
+  0%   { transform: scale(2);   background-color: #ffffff; }
+  30%  { transform: scale(1.5); background-color: #ffaa00; }
+  70%  { transform: scale(1.2); background-color: #ff4400; }
+  100% { transform: scale(1);   background-color: #cc2200; }
+}
+
+/* Number colors (classic minesweeper palette) */
+.n1 { color: #1a6be0; }
+.n2 { color: #1a8c1a; }
+.n3 { color: #d42020; }
+.n4 { color: #100080; }
+.n5 { color: #8b0000; }
+.n6 { color: #1a8c8c; }
+.n7 { color: #101010; }
+.n8 { color: #606060; }
+
+/* ===== Result Overlay ===== */
+#overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.78);
+  z-index: 300;
+  align-items: center;
+  justify-content: center;
+}
+
+.overlay-box {
+  background: linear-gradient(160deg, #1a1a2e 0%, #16213e 100%);
+  border: 3px solid #a07820;
+  border-radius: 16px;
+  padding: 40px 54px;
+  text-align: center;
+  color: #fff;
+  min-width: 300px;
+  box-shadow: 0 8px 50px rgba(0,0,0,0.8);
+}
+
+.overlay-title {
+  font-size: 2.2em;
+  margin-bottom: 18px;
+}
+
+.overlay-time-label {
+  color: #8899aa;
+  font-size: 0.82em;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.overlay-time {
+  font-size: 2em;
+  color: #FFD700;
+  font-weight: bold;
+  margin-bottom: 16px;
+}
+
+.overlay-record {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.new-record-text {
+  color: #FFD700;
+  font-size: 1.15em;
+  animation: pulse-rec 0.75s ease-in-out infinite alternate;
+}
+
+@keyframes pulse-rec {
+  from { transform: scale(1);    opacity: 1; }
+  to   { transform: scale(1.08); opacity: 0.82; }
+}
+
+.overlay-btns {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.overlay-btn {
+  padding: 10px 26px;
+  font-family: inherit;
+  font-size: 0.95em;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.12s;
+}
+
+.overlay-btn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+.overlay-btn:active { transform: translateY(0); }
+
+.btn-retry { background: #a07820; color: #fff; }
+.btn-menu  { background: #334; color: #ccc; }
+</style>
+</head>
+<body>
+
+<!-- ===== Start Screen ===== -->
+<div id="start-screen">
+  <div class="game-title">💣 マインスイーパー</div>
+  <div class="game-subtitle">32 × 32 フィールド</div>
+
+  <div class="records-title">ベストタイム</div>
+  <table class="records-table">
+    <thead>
+      <tr>
+        <th>レベル</th>
+        <th>爆弾数</th>
+        <th>記録</th>
+      </tr>
+    </thead>
+    <tbody id="records-body"></tbody>
+  </table>
+
+  <div class="level-buttons">
+    <button class="level-btn btn-easy"   onclick="startGame(0)">
+      <div class="btn-row">
+        <span class="btn-name">🌱 Level 1 — かんたん</span>
+        <span class="btn-info">💣 80個</span>
+      </div>
+    </button>
+    <button class="level-btn btn-normal" onclick="startGame(1)">
+      <div class="btn-row">
+        <span class="btn-name">⚡ Level 2 — ふつう</span>
+        <span class="btn-info">💣 130個</span>
+      </div>
+    </button>
+    <button class="level-btn btn-hard"   onclick="startGame(2)">
+      <div class="btn-row">
+        <span class="btn-name">💀 Level 3 — むずかしい</span>
+        <span class="btn-info">💣 180個</span>
+      </div>
+    </button>
+  </div>
+</div>
+
+<!-- ===== Game Screen ===== -->
+<div id="game-screen">
+  <div id="hud">
+    <span class="hud-timer" id="hud-timer">0:00</span>
+    <span class="hud-sep">│</span>
+    <span class="hud-bombs" id="hud-bombs">💣 ---</span>
+    <span class="hud-sep">│</span>
+    <span class="hud-level" id="hud-level">Level</span>
+    <button id="menu-btn" onclick="showStartScreen()">メニュー</button>
+  </div>
+  <div id="grid-wrapper">
+    <div id="grid"></div>
+  </div>
+</div>
+
+<!-- ===== Result Overlay ===== -->
+<div id="overlay">
+  <div class="overlay-box">
+    <div class="overlay-title"      id="ov-title"></div>
+    <div class="overlay-time-label" id="ov-label"></div>
+    <div class="overlay-time"       id="ov-time"></div>
+    <div class="overlay-record"     id="ov-record"></div>
+    <div class="overlay-btns">
+      <button class="overlay-btn btn-retry" id="btn-retry">もう一度</button>
+      <button class="overlay-btn btn-menu"  onclick="showStartScreen()">メニュー</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ── Constants ────────────────────────────────────────────────
+const GRID = 32;
+const LEVELS = [
+  { label: 'Level 1', name: 'かんたん',   bombs: 80  },
+  { label: 'Level 2', name: 'ふつう',     bombs: 130 },
+  { label: 'Level 3', name: 'むずかしい', bombs: 180 },
+];
+const NUM_COLORS = ['','#1a6be0','#1a8c1a','#d42020','#100080','#8b0000','#1a8c8c','#101010','#606060'];
+
+// ── State ────────────────────────────────────────────────────
+let grid      = [];   // grid[r][c] = cell object
+let gameState = 'idle'; // idle | playing | won | lost
+let levelIdx  = 0;
+let firstClick = true;
+let timerHandle = null;
+let startTime   = 0;
+let elapsedMs   = 0;
+
+// ── Audio ─────────────────────────────────────────────────────
+let _ctx = null;
+function audio() {
+  if (!_ctx) _ctx = new (window.AudioContext || window.webkitAudioContext)();
+  return _ctx;
+}
+
+function beep(freq, type, vol, dur, freqEnd) {
+  try {
+    const ctx = audio();
+    const osc = ctx.createOscillator();
+    const g   = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = type || 'sine';
+    const t = ctx.currentTime;
+    osc.frequency.setValueAtTime(freq, t);
+    if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, t + dur * 0.8);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.start(t); osc.stop(t + dur + 0.01);
+  } catch(e) {}
+}
+
+function playStartSound() {
+  [261, 329, 392, 523].forEach((f, i) => {
+    setTimeout(() => beep(f, 'square', 0.08, 0.1), i * 100);
+  });
+}
+
+function playOpenSound() {
+  beep(700, 'sine', 0.1, 0.07, 1050);
+}
+
+function playExplosionSound() {
+  try {
+    const ctx = audio();
+    // noise burst
+    const dur = 0.9;
+    const sr  = ctx.sampleRate;
+    const buf = ctx.createBuffer(1, sr * dur, sr);
+    const dat = buf.getChannelData(0);
+    for (let i = 0; i < dat.length; i++) {
+      dat[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dat.length, 1.4);
+    }
+    const ns  = ctx.createBufferSource(); ns.buffer = buf;
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = 'lowpass'; lpf.frequency.value = 280;
+    const ng  = ctx.createGain(); ng.gain.value = 1.3;
+    ns.connect(lpf); lpf.connect(ng); ng.connect(ctx.destination);
+    ns.start(); ns.stop(ctx.currentTime + dur);
+
+    // low boom
+    const t = ctx.currentTime;
+    const bo = ctx.createOscillator();
+    const bg = ctx.createGain();
+    bo.connect(bg); bg.connect(ctx.destination);
+    bo.type = 'sine';
+    bo.frequency.setValueAtTime(90, t);
+    bo.frequency.exponentialRampToValueAtTime(15, t + 0.55);
+    bg.gain.setValueAtTime(1.6, t);
+    bg.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+    bo.start(t); bo.stop(t + 0.6);
+  } catch(e) {}
+}
+
+function playWinSound() {
+  [523, 659, 784, 1047, 1319].forEach((f, i) => {
+    setTimeout(() => beep(f, 'sine', 0.18, 0.22), i * 130);
+  });
+}
+
+// ── Records ───────────────────────────────────────────────────
+function getRecords() {
+  try { return JSON.parse(localStorage.getItem('msw2_records')) || [null,null,null]; }
+  catch { return [null,null,null]; }
+}
+function saveRecord(lvl, ms) {
+  const r = getRecords(); r[lvl] = ms;
+  localStorage.setItem('msw2_records', JSON.stringify(r));
+}
+function fmtTime(ms) {
+  if (ms == null) return '---';
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}
+
+// ── Grid Logic ────────────────────────────────────────────────
+function makeCell() {
+  return { isBomb:false, isRevealed:false, isFlagged:false, neighbors:0, el:null };
+}
+
+function initGrid() {
+  grid = [];
+  for (let r = 0; r < GRID; r++) {
+    grid[r] = [];
+    for (let c = 0; c < GRID; c++) grid[r][c] = makeCell();
+  }
+}
+
+function placeBombs(skipR, skipC) {
+  const n = LEVELS[levelIdx].bombs;
+  let placed = 0;
+  while (placed < n) {
+    const r = Math.floor(Math.random() * GRID);
+    const c = Math.floor(Math.random() * GRID);
+    if (grid[r][c].isBomb) continue;
+    // keep a 3×3 safe zone around first click
+    if (Math.abs(r - skipR) <= 1 && Math.abs(c - skipC) <= 1) continue;
+    grid[r][c].isBomb = true;
+    placed++;
+  }
+  // compute neighbor counts
+  for (let r = 0; r < GRID; r++) {
+    for (let c = 0; c < GRID; c++) {
+      if (grid[r][c].isBomb) continue;
+      let cnt = 0;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r+dr, nc = c+dc;
+        if (nr>=0 && nr<GRID && nc>=0 && nc<GRID && grid[nr][nc].isBomb) cnt++;
+      }
+      grid[r][c].neighbors = cnt;
+    }
+  }
+}
+
+// BFS flood-fill reveal (no recursion → no stack overflow)
+function bfsReveal(startR, startC) {
+  const q = [[startR, startC]];
+  const seen = new Uint8Array(GRID * GRID); // bit mask
+  seen[startR * GRID + startC] = 1;
+
+  while (q.length) {
+    const [r, c] = q.shift();
+    const cell = grid[r][c];
+    if (cell.isRevealed || cell.isFlagged || cell.isBomb) continue;
+
+    cell.isRevealed = true;
+    renderCell(r, c);
+
+    if (cell.neighbors === 0) {
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r+dr, nc = c+dc;
+        if (nr<0||nr>=GRID||nc<0||nc>=GRID) continue;
+        const key = nr*GRID+nc;
+        if (!seen[key] && !grid[nr][nc].isRevealed) {
+          seen[key] = 1;
+          q.push([nr, nc]);
+        }
+      }
+    }
+  }
+}
+
+function allSafeCellsRevealed() {
+  for (let r = 0; r < GRID; r++)
+    for (let c = 0; c < GRID; c++)
+      if (!grid[r][c].isBomb && !grid[r][c].isRevealed) return false;
+  return true;
+}
+
+function flagsRemaining() {
+  let f = 0;
+  for (let r = 0; r < GRID; r++)
+    for (let c = 0; c < GRID; c++)
+      if (grid[r][c].isFlagged) f++;
+  return LEVELS[levelIdx].bombs - f;
+}
+
+// ── Rendering ─────────────────────────────────────────────────
+function renderCell(r, c) {
+  const cell = grid[r][c];
+  const el   = cell.el;
+  if (!el) return;
+
+  el.className   = 'cell';
+  el.textContent = '';
+  el.style.color    = '';
+  el.style.fontSize = '';
+
+  if (cell.exploded) {
+    el.classList.add('exploded');
+    el.textContent    = '💣';
+    el.style.fontSize = '12px';
+  } else if (cell.deadBomb) {
+    el.classList.add('bomb-dead');
+    el.textContent    = '💣';
+    el.style.fontSize = '12px';
+  } else if (cell.autoFlag) {
+    el.classList.add('auto-flag');
+    el.textContent    = '💣';
+    el.style.fontSize = '12px';
+  } else if (cell.isRevealed) {
+    el.classList.add('revealed');
+    if (cell.isBomb) {
+      el.textContent    = '💣';
+      el.style.fontSize = '12px';
+    } else if (cell.neighbors > 0) {
+      el.textContent    = cell.neighbors;
+      el.style.color    = NUM_COLORS[cell.neighbors];
+      el.style.fontSize = '11px';
+    }
+  } else if (cell.isFlagged) {
+    el.classList.add('flagged');
+    el.textContent    = '💣';
+    el.style.fontSize = '12px';
+  }
+}
+
+function buildGridDOM() {
+  const gridEl = document.getElementById('grid');
+  gridEl.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  for (let r = 0; r < GRID; r++) {
+    for (let c = 0; c < GRID; c++) {
+      const el = document.createElement('div');
+      el.className = 'cell';
+      el.dataset.r = r; el.dataset.c = c;
+      grid[r][c].el = el;
+      frag.appendChild(el);
+    }
+  }
+  gridEl.addEventListener('click',       onLeftClick);
+  gridEl.addEventListener('contextmenu', onRightClick);
+  gridEl.appendChild(frag);
+}
+
+// ── Event Handlers ────────────────────────────────────────────
+function onLeftClick(e) {
+  if (gameState !== 'playing') return;
+  const el = e.target.closest('.cell');
+  if (!el) return;
+  const r = +el.dataset.r, c = +el.dataset.c;
+  const cell = grid[r][c];
+  if (cell.isRevealed || cell.isFlagged) return;
+
+  // Place bombs on first click (safe zone guaranteed)
+  if (firstClick) {
+    firstClick = false;
+    placeBombs(r, c);
+    startTimer();
+  }
+
+  if (cell.isBomb) {
+    // Hit!
+    gameState = 'lost';
+    clearInterval(timerHandle);
+    cell.exploded = true;
+    renderCell(r, c);
+    playExplosionSound();
+    setTimeout(() => {
+      showAllBombs(r, c);
+      showOverlay(false);
+    }, 700);
+    return;
+  }
+
+  bfsReveal(r, c);
+  playOpenSound();
+  updateHUD();
+
+  if (allSafeCellsRevealed()) {
+    gameState = 'won';
+    clearInterval(timerHandle);
+    markRemainingBombs();
+    const prev  = getRecords()[levelIdx];
+    const isNew = !prev || elapsedMs < prev;
+    if (isNew) saveRecord(levelIdx, elapsedMs);
+    playWinSound();
+    setTimeout(() => showOverlay(true, isNew), 500);
+  }
+}
+
+function onRightClick(e) {
+  e.preventDefault();
+  if (gameState !== 'playing') return;
+  const el = e.target.closest('.cell');
+  if (!el) return;
+  const r = +el.dataset.r, c = +el.dataset.c;
+  const cell = grid[r][c];
+  if (cell.isRevealed) return;
+  cell.isFlagged = !cell.isFlagged;
+  renderCell(r, c);
+  updateHUD();
+}
+
+function showAllBombs(hitR, hitC) {
+  for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
+    const cell = grid[r][c];
+    if (cell.isBomb && !cell.exploded && !cell.isFlagged) {
+      cell.deadBomb = true;
+      renderCell(r, c);
+    }
+  }
+}
+
+function markRemainingBombs() {
+  for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
+    const cell = grid[r][c];
+    if (cell.isBomb && !cell.isFlagged) {
+      cell.autoFlag = true;
+      renderCell(r, c);
+    }
+  }
+}
+
+// ── Timer ─────────────────────────────────────────────────────
+function startTimer() {
+  startTime = Date.now();
+  timerHandle = setInterval(() => {
+    elapsedMs = Date.now() - startTime;
+    document.getElementById('hud-timer').textContent = fmtTime(elapsedMs);
+  }, 200);
+}
+
+function updateHUD() {
+  document.getElementById('hud-bombs').textContent = `💣 ${flagsRemaining()}`;
+}
+
+// ── Overlay ───────────────────────────────────────────────────
+function showOverlay(won, isNew = false) {
+  const ov = document.getElementById('overlay');
+  document.getElementById('ov-title').textContent  = won ? '🎉 クリア！' : '💥 ゲームオーバー';
+  document.getElementById('ov-title').style.color  = won ? '#FFD700'  : '#ff5555';
+  document.getElementById('ov-label').textContent  = won ? 'クリアタイム' : 'タイム';
+  document.getElementById('ov-time').textContent   = fmtTime(elapsedMs);
+  document.getElementById('ov-record').innerHTML   =
+    (won && isNew) ? '<span class="new-record-text">⭐ NEW RECORD! ⭐</span>' : '';
+  document.getElementById('btn-retry').onclick = () => startGame(levelIdx);
+  ov.style.display = 'flex';
+}
+
+// ── Screen Management ─────────────────────────────────────────
+function showStartScreen() {
+  clearInterval(timerHandle); timerHandle = null;
+  gameState = 'idle';
+  refreshRecords();
+  document.getElementById('start-screen').style.display = 'block';
+  document.getElementById('game-screen').style.display  = 'none';
+  document.getElementById('overlay').style.display      = 'none';
+}
+
+function refreshRecords() {
+  const rec = getRecords();
+  document.getElementById('records-body').innerHTML = LEVELS.map((lv, i) => `
+    <tr>
+      <td>${lv.label} ${lv.name}</td>
+      <td>${lv.bombs}個</td>
+      <td>${fmtTime(rec[i])}</td>
+    </tr>`).join('');
+}
+
+function startGame(idx) {
+  levelIdx   = idx;
+  firstClick = true;
+  elapsedMs  = 0;
+  clearInterval(timerHandle); timerHandle = null;
+
+  initGrid();
+  buildGridDOM();
+
+  document.getElementById('hud-timer').textContent = '0:00';
+  document.getElementById('hud-bombs').textContent = `💣 ${LEVELS[idx].bombs}`;
+  document.getElementById('hud-level').textContent = `${LEVELS[idx].label} ${LEVELS[idx].name}`;
+
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display  = 'flex';
+  document.getElementById('overlay').style.display      = 'none';
+
+  gameState = 'playing';
+  playStartSound();
+}
+
+// ── Boot ──────────────────────────────────────────────────────
+refreshRecords();
+</script>
+</body>
+</html>
